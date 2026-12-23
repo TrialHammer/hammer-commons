@@ -59,4 +59,11 @@ public class NmsV1_21_8 extends NmsV1_21_4 {
         if (viewer == null || !viewer.isOnline() || id == null) return;
         ((CraftPlayer) viewer).getHandle().connection.send(ClientboundTrackedWaypointPacket.removeWaypoint(id));
     }
+
+    @Override
+    public void closeDialog(Player viewer) {
+        if (viewer == null || !viewer.isOnline()) return;
+        ((CraftPlayer) viewer).getHandle().connection.send(
+                net.minecraft.network.protocol.common.ClientboundClearDialogPacket.INSTANCE);
+    }
 }

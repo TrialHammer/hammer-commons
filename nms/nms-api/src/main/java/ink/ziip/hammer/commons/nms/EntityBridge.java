@@ -15,4 +15,6 @@ public interface EntityBridge {
     void sendRemoveEntities(Player viewer, int... entityIds);
 
     void sendTeleport(Player viewer, int entityId, double x, double y, double z, float yaw, float pitch, boolean onGround);
+
+    void closeDialog(Player viewer);
 }

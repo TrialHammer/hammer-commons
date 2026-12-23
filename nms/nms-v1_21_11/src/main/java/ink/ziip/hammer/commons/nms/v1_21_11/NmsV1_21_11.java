@@ -143,6 +143,13 @@ public class NmsV1_21_11 implements HammerNms, EntityBridge, LeashBridge, Waypoi
         ((CraftPlayer) viewer).getHandle().connection.send(new ClientboundEntityPositionSyncPacket(entityId, pmr, onGround));
     }
 
+    @Override
+    public void closeDialog(Player viewer) {
+        if (viewer == null || !viewer.isOnline()) return;
+        ((CraftPlayer) viewer).getHandle().connection.send(
+                net.minecraft.network.protocol.common.ClientboundClearDialogPacket.INSTANCE);
+    }
+
     protected static ClientboundSetEntityLinkPacket linkPacket(int sourceId, int destId) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer(8));
         try {
