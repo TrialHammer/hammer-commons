@@ -11,7 +11,7 @@ plugins {
 }
 
 group = "ink.ziip.hammer"
-version = "0.1.0"
+version = "0.2.0"
 
 data class PaperSpec(val ver: String, val sha256: String, val clipSha256: String, val clipUrl: String)
 
@@ -101,7 +101,7 @@ extra["resolvePaperNmsJar"] = ::resolvePaperNmsJar
 
 allprojects {
     group = "ink.ziip.hammer"
-    version = "0.1.0"
+    version = "0.2.0"
 
     plugins.apply("java-library")
 
@@ -139,6 +139,7 @@ allprojects {
 
 val bundledProjects = listOf(
     project(":commons-core"),
+    project(":commons-dialog"),
     project(":nms:nms-api"),
     project(":nms:nms-common"),
     project(":nms:nms-v1_21_4"),
@@ -150,9 +151,10 @@ val bundledProjects = listOf(
 
 dependencies {
     api(project(":commons-core"))
+    api(project(":commons-dialog"))
     api(project(":nms:nms-api"))
     api(project(":nms:nms-common"))
-    bundledProjects.drop(3).forEach { runtimeOnly(it) }
+    bundledProjects.drop(4).forEach { runtimeOnly(it) }
 }
 
 tasks.named<Jar>("jar") {

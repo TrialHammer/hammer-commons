@@ -5,6 +5,7 @@ Shared Folia/Paper runtime utilities, SQLite WAL persistence primitives, entity 
 ## Modules
 
 - `commons-core`: Folia-safe scheduler helpers (`scheduler/`), SQLite WAL connection & schema migration template (`storage/`), and `/kill` selector & vehicle rig protection (`protection/`).
+- `commons-dialog`: Multi-version & Folia-safe Paper `Dialog` components (`support/DialogSupport`, leak-free `support/DialogCallbackRegistry`), pixel-accurate CJK/ASCII/Nexo shift-font typography (`text/DialogTextLayout`), and high-contrast button/input/page builders (`widget/`).
 - `nms:nms-api`: Version-neutral SPI (`ServerVersion`, `HammerNms`, `EntityBridge`, `LeashBridge`, `WaypointBridge`, `ChunkBridge`).
 - `nms:nms-common`: Runtime adapter loader (`HammerNmsLoader`) and JUnit 5 version-resolution tests.
 - `nms:nms-v1_21_4`: `1.21.4`–`1.21.5` Mojang-mapped adapter.

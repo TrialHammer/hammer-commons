@@ -2,6 +2,7 @@ rootProject.name = "hammer-commons"
 
 include(
     ":commons-core",
+    ":commons-dialog",
     ":nms:nms-api",
     ":nms:nms-common",
     ":nms:nms-v1_21_4",
