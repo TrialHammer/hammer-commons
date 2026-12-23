@@ -204,7 +204,7 @@ public final class DialogTextLayout {
             } else {
                 TextComponent.Builder b = Component.text();
                 appendRow(b, glyphs, row.start, row.end);
-                out.add(b.build());
+                out.add(b.asComponent());
             }
         }
         return out;
@@ -221,7 +221,7 @@ public final class DialogTextLayout {
         for (Component item : items) {
             float size = measureWidth(item);
             if (used > 0f && used + gapWidth + size > maxPixels) {
-                rows.add(row.build());
+                rows.add(row.asComponent());
                 row = Component.text();
                 used = 0f;
             }
@@ -232,7 +232,7 @@ public final class DialogTextLayout {
             row.append(item);
             used += size;
         }
-        if (used > 0f) rows.add(row.build());
+        if (used > 0f) rows.add(row.asComponent());
         return rows;
     }
 
@@ -244,7 +244,7 @@ public final class DialogTextLayout {
                 .append(component)
                 .append(Component.text(" ".repeat((missing + 2) / 4)))
                 .append(blank())
-                .build();
+                .asComponent();
     }
 
     /** Fixed-width table cell: truncates overwide content with an ellipsis and pads to {@code targetPixels}. */
@@ -261,7 +261,7 @@ public final class DialogTextLayout {
         Style style = glyphs.getFirst().style();
         TextComponent.Builder b = Component.text();
         appendRow(b, glyphs, 0, end);
-        return pad(b.append(Component.text("…", style)).build(), targetPixels);
+        return pad(b.append(Component.text("…", style)).asComponent(), targetPixels);
     }
 
     /** Wraps inside a two-space indent margin while preserving styles and click targets. */
@@ -279,7 +279,7 @@ public final class DialogTextLayout {
                 appendRow(result, glyphs, row.start, row.end);
             }
         }
-        return result.build();
+        return result.asComponent();
     }
 
     /** Forces a common left edge inside centered Minecraft dialogs by padding each wrapped line to usable width. */
@@ -304,7 +304,7 @@ public final class DialogTextLayout {
                         : Component.text(" ".repeat((padding + 2) / 4)).append(blank()));
             }
         }
-        return out.build();
+        return out.asComponent();
     }
 
     /** Renders an exact number of left-aligned rows, clipping overwide lines to 1 row so dialog height never jumps. */
@@ -341,7 +341,7 @@ public final class DialogTextLayout {
                 }
             }
         }
-        return out.build();
+        return out.asComponent();
     }
 
     /** Fits {@code text} to a strict row budget, appending {@code ellipsis} when truncated. */
@@ -376,7 +376,7 @@ public final class DialogTextLayout {
             else appendRow(out, glyphs, row.start, end);
         }
         if (truncated && ellipsis != null) out.append(ellipsis);
-        return new FitResult(out.build(), truncated);
+        return new FitResult(out.asComponent(), truncated);
     }
 
     /** Clips {@code label} to {@code maxChars} & {@code maxPixels} keeping styles/emoji whole, or falls back to {@code shortFallback}. */
@@ -398,7 +398,7 @@ public final class DialogTextLayout {
         }
         TextComponent.Builder out = Component.text();
         appendRow(out, glyphs, 0, end);
-        return out.append(Component.text("…", label.style())).build();
+        return out.append(Component.text("…", label.style())).asComponent();
     }
 
     /** UTF-16 surrogate-pair-safe truncation for Paper {@code DialogInput} initial text values. */

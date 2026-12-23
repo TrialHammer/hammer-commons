@@ -104,7 +104,7 @@ public final class DialogButtons {
                 .append(safePage > 0 ? activeLinkFactory.apply(safePage - 1) : Component.text(prevLabel, mutedColor))
                 .append(Component.text(counterText, mutedColor))
                 .append(safePage + 1 < safeTotal ? activeLinkFactory.apply(safePage + 1) : Component.text(nextLabel, mutedColor))
-                .build();
+                .asComponent();
     }
 
     /** Strikethrough horizontal rule sized to {@code widgetWidth}. */
@@ -122,7 +122,7 @@ public final class DialogButtons {
                 .append(line)
                 .append(Component.text(" (?)", hintColor))
                 .hoverEvent(HoverEvent.showText(detailsHover))
-                .build();
+                .asComponent();
     }
 
     /** Clean key-value summary row {@code   key: value}. */
@@ -130,6 +130,6 @@ public final class DialogButtons {
         return Component.text()
                 .append(Component.text("  " + key + "  ", keyColor))
                 .append(value)
-                .build();
+                .asComponent();
     }
 }

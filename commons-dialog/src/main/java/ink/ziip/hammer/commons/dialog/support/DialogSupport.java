@@ -63,20 +63,20 @@ public final class DialogSupport {
     /** Runs {@code action} on {@code player}'s owning Folia entity thread (or inline if already owned / headless). */
     public static void runOnPlayer(Plugin plugin, Player player, Runnable action) {
         if (player == null || action == null) return;
+        boolean headlessOrOwned;
         try {
-            if (Bukkit.getServer() == null || Bukkit.isOwnedByCurrentRegion(player)) {
-                action.run();
-                return;
-            }
-        } catch (Throwable ignored) {
-            // Fall through to entity scheduler
+            headlessOrOwned = Bukkit.getServer() == null || Bukkit.isOwnedByCurrentRegion(player);
+        } catch (LinkageError legacyServer) {
+            headlessOrOwned = Bukkit.isPrimaryThread();
+        } catch (RuntimeException probeFailed) {
+            headlessOrOwned = false;
+        }
+        if (headlessOrOwned) {
+            action.run();
+            return;
         }
         if (plugin != null && plugin.isEnabled()) {
-            try {
-                player.getScheduler().run(plugin, task -> action.run(), null);
-            } catch (Throwable ignored) {
-                action.run();
-            }
+            player.getScheduler().run(plugin, task -> action.run(), null);
         }
     }
 }

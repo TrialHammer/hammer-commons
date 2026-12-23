@@ -4,16 +4,22 @@ import ink.ziip.hammer.commons.dialog.support.DialogCallbackRegistry;
 import ink.ziip.hammer.commons.dialog.support.DialogSupport;
 import ink.ziip.hammer.commons.dialog.text.DialogTextLayout;
 import ink.ziip.hammer.commons.dialog.widget.DialogButtons;
+import ink.ziip.hammer.commons.dialog.widget.DialogPageBuilder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
+import java.io.InputStream;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DialogCommonsTest {
@@ -94,5 +100,37 @@ class DialogCommonsTest {
         registry.text(p -> counter.incrementAndGet());
         registry.close();
         assertTrue(registry.isClosed());
+
+        // Headless runOnPlayer must propagate action exceptions without retrying action
+        Player dummyPlayer = (Player) Proxy.newProxyInstance(
+                Player.class.getClassLoader(),
+                new Class<?>[]{Player.class},
+                (proxy, method, args) -> null);
+        AtomicInteger attempts = new AtomicInteger();
+        assertThrows(IllegalStateException.class, () -> DialogSupport.runOnPlayer(null, dummyPlayer, () -> {
+            attempts.incrementAndGet();
+            throw new IllegalStateException("boom");
+        }));
+        assertEquals(1, attempts.get());
+    }
+
+    @Test
+    void dialogClassesAvoidAdventure5OnlyComponentBuilderBuildDescriptor() throws Exception {
+        for (Class<?> cls : List.of(DialogTextLayout.class, DialogButtons.class, DialogPageBuilder.class)) {
+            String resource = "/" + cls.getName().replace('.', '/') + ".class";
+            try (InputStream in = cls.getResourceAsStream(resource)) {
+                byte[] bytes = in.readAllBytes();
+                String latin1 = new String(bytes, StandardCharsets.ISO_8859_1);
+                assertFalse(
+                        latin1.contains("()Lnet/kyori/adventure/text/Component;")
+                                && latin1.contains("TextComponent$Builder")
+                                && !latin1.contains("asComponent"),
+                        "Expected stable ComponentLike.asComponent() in " + cls.getSimpleName());
+                // Ensure no Methodref to build()()Lnet/kyori/adventure/text/Component; exists in constant pool
+                assertFalse(
+                        latin1.contains("\u0005build\u0001\u0000&()Lnet/kyori/adventure/text/Component;"),
+                        "Adventure 5-only build():Component descriptor found in " + cls.getSimpleName());
+            }
+        }
     }
 }

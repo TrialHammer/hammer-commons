@@ -21,9 +21,9 @@ import java.util.function.Predicate;
  * Folia-safe, leak-free button and inline text callback registry for Paper {@code Dialog}s.
  *
  * <p>Paper caches {@link ClickCallback} closures until their lifetime expires (typically 15–30 minutes).
- * Wrapping handlers in weak {@link AtomicReference} cells allows {@link #close()} on plugin disable,
- * reload, or session end to immediately sever all references to domain/session objects while ensuring
- * stale clicks cleanly dismiss the open dialog via {@link DialogSupport#closeDialogNow(Player)}.</p>
+ * Registered callbacks capture only weak/cleared {@link AtomicReference} cells (never {@code this} or a
+ * strong {@link Plugin} field), so {@link #close()} on plugin disable, reload, or session end immediately
+ * releases both domain state and plugin references while stale clicks cleanly dismiss the open dialog.</p>
  */
 public final class DialogCallbackRegistry implements AutoCloseable {
     public static final ClickCallback.Options DEFAULT_OPTIONS =
@@ -32,7 +32,8 @@ public final class DialogCallbackRegistry implements AutoCloseable {
                     .lifetime(Duration.ofMinutes(30))
                     .build();
 
-    private final Plugin plugin;
+    private final AtomicReference<Plugin> pluginRef;
+    private final boolean headless;
     private final ClickCallback.Options options;
     private final Map<AtomicReference<BiConsumer<Player, DialogResponseView>>, Boolean> pending =
             new WeakHashMap<>();
@@ -43,7 +44,8 @@ public final class DialogCallbackRegistry implements AutoCloseable {
     }
 
     public DialogCallbackRegistry(Plugin plugin, ClickCallback.Options options) {
-        this.plugin = plugin;
+        this.pluginRef = new AtomicReference<>(plugin);
+        this.headless = plugin == null;
         this.options = Objects.requireNonNullElse(options, DEFAULT_OPTIONS);
     }
 
@@ -58,8 +60,10 @@ public final class DialogCallbackRegistry implements AutoCloseable {
     /** Creates a {@link DialogAction} that delivers form input values on the clicking player's scheduler. */
     public DialogAction button(BiConsumer<Player, DialogResponseView> handler) {
         Objects.requireNonNull(handler, "handler");
+        AtomicReference<Plugin> pRef = this.pluginRef;
+        boolean isHeadless = this.headless;
         var ref = track(handler);
-        return DialogAction.customClick((view, audience) -> dispatch(ref, audience, view), options);
+        return DialogAction.customClick((view, audience) -> dispatch(pRef, isHeadless, ref, audience, view), options);
     }
 
     /** Creates a viewer-bound {@link DialogAction} guarded by {@code usable} (closes dialog if false). */
@@ -81,8 +85,10 @@ public final class DialogCallbackRegistry implements AutoCloseable {
     /** Creates an inline text {@link ClickEvent} (does not submit dialog input fields). */
     public ClickEvent<?> text(Consumer<Player> handler) {
         Objects.requireNonNull(handler, "handler");
+        AtomicReference<Plugin> pRef = this.pluginRef;
+        boolean isHeadless = this.headless;
         var ref = track((player, ignored) -> handler.accept(player));
-        return ClickEvent.callback(audience -> dispatch(ref, audience, null), options);
+        return ClickEvent.callback(audience -> dispatch(pRef, isHeadless, ref, audience, null), options);
     }
 
     /** Creates a viewer-bound inline text {@link ClickEvent} guarded by {@code usable}. */
@@ -107,26 +113,33 @@ public final class DialogCallbackRegistry implements AutoCloseable {
         return ref;
     }
 
-    private void dispatch(
+    private static void dispatch(
+            AtomicReference<Plugin> pluginRef,
+            boolean headless,
             AtomicReference<BiConsumer<Player, DialogResponseView>> ref,
             Audience audience,
             DialogResponseView view) {
         if (!(audience instanceof Player player)) return;
-        if (ref.get() == null || (plugin != null && !plugin.isEnabled())) {
-            DialogSupport.closeDialogNow(player);
+        if (headless) {
+            var fn = ref.get();
+            if (fn != null) {
+                fn.accept(player, view);
+            } else {
+                DialogSupport.closeDialogNow(player);
+            }
             return;
         }
-        if (plugin == null) {
-            var fn = ref.get();
-            if (fn != null) fn.accept(player, view);
-            else DialogSupport.closeDialogNow(player);
+        Plugin plugin = pluginRef.get();
+        if (ref.get() == null || plugin == null || !plugin.isEnabled()) {
+            DialogSupport.closeDialog(plugin, player);
             return;
         }
         player.getScheduler().run(
                 plugin,
                 task -> {
+                    Plugin active = pluginRef.get();
                     var fn = ref.get();
-                    if (fn != null && plugin.isEnabled()) {
+                    if (fn != null && active != null && active.isEnabled()) {
                         fn.accept(player, view);
                     } else {
                         DialogSupport.closeDialogNow(player);
@@ -135,10 +148,11 @@ public final class DialogCallbackRegistry implements AutoCloseable {
                 null);
     }
 
-    /** Severs all tracked callbacks so retained Adventure callback entries cannot leak plugin state. */
+    /** Severs all tracked callbacks and clears the plugin reference so retained closures cannot leak. */
     @Override
     public synchronized void close() {
         closed = true;
+        pluginRef.set(null);
         pending.keySet().forEach(ref -> ref.set(null));
         pending.clear();
     }

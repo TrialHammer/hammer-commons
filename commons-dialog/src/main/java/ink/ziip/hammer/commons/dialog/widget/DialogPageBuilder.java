@@ -236,7 +236,7 @@ public final class DialogPageBuilder {
             if (i > 0) out.appendNewline();
             out.append(lines.get(i));
         }
-        return out.build();
+        return out.asComponent();
     }
 
     public Dialog build() {
