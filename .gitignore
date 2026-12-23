@@ -1,8 +1,6 @@
 .gradle/
 .cache/
-/build/
-/commons-core/build/
-/nms/*/build/
+**/build/
 *.class
 .idea/
 .vscode/
